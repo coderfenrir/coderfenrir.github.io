@@ -56,8 +56,7 @@
   const key = new T.DirectionalLight(0xffffff, 2.5); key.position.set(3, 4, 6); scene.add(key);
   const glow = new T.PointLight(0xc59bff, 40); glow.position.set(-4, -1, 3); scene.add(glow);
 
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  let mx = 0, my = 0, drag = 0, spin = 0, lastX = null, time = 0, prev = 0;
+  let mx = 0, my = 0, spin = 0, lastX = null, time = 0, prev = 0;
   let home = { x: 0, y: 0, s: 1 }, narrow = false;
 
   function resize() {
@@ -76,7 +75,7 @@
     rig.position.set(home.x, home.y + scroll * (narrow ? 0.6 : 0), 0);
     rig.scale.setScalar(home.s * (1 + scroll * 0.25));
     canvas.style.opacity = 1 - scroll * (narrow ? 0.84 : 0.72);
-    coin.rotation.y = Math.sin(time * 0.6) * 0.45 + spin + mx * 0.35;
+    coin.rotation.y = time * 0.7 + spin + mx * 0.35; // madalyon sürekli döner
     coin.rotation.x = my * 0.25;
     coin.position.y = Math.sin(time * 1.1) * 0.08;
     globe.rotation.y = time * 0.09 + spin * 0.5 + scrollY * 0.0006;
@@ -92,22 +91,16 @@
 
   function loop(now) {
     const dt = Math.min((now - prev) / 1000, 0.05); prev = now; time += dt;
-    if (lastX === null) spin += (drag - spin) * 0.08;
     draw();
   }
-  const animate = () => renderer.setAnimationLoop(still.matches ? null : loop);
-
   addEventListener('pointermove', (e) => {
     if (lastX !== null) { spin += (e.clientX - lastX) * 0.012; lastX = e.clientX; }
-    if (still.matches) { if (lastX !== null) draw(); return; }
     mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5;
   });
   document.querySelector('.hero').addEventListener('pointerdown', (e) => { if (!e.target.closest('a')) lastX = e.clientX; });
-  // Bırakınca madalyon en yakın yüzüne döner
-  const release = () => { if (lastX !== null) { lastX = null; drag = Math.round(spin / Math.PI) * Math.PI; if (still.matches) { spin = drag; draw(); } } };
+  const release = () => { lastX = null; };
   addEventListener('pointerup', release); addEventListener('pointercancel', release);
-  addEventListener('scroll', () => { if (still.matches) draw(); }, { passive: true });
   addEventListener('resize', resize);
-  still.addEventListener('change', animate);
-  resize(); animate();
+  resize();
+  renderer.setAnimationLoop(loop);
 })();
